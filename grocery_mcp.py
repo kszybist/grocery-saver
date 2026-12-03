@@ -134,6 +134,8 @@ def lookup_prices(
             missing.extend(["target_quantity", "target_unit"])
         if missing:
             return {"status": "needs_clarification", "missing_fields": missing}
+        name = re.sub(r"\bsmooth\b", "creamy", name, flags=re.IGNORECASE)
+        variant = re.sub(r"\bsmooth\b", "creamy", variant, flags=re.IGNORECASE)
 
     comparison_units = []
     comparison_quantities = []
@@ -186,25 +188,52 @@ def lookup_prices(
                 FROM public.store_products AS q
                 JOIN public.stores AS s ON s.store_id = q.store_id
                 WHERE q.product_id = %s
-                  AND q.advertised_price_usd IS NOT NULL
+
                   AND (%s::text IS NULL OR q.price_scope = %s)
                 ORDER BY q.store_id, q.price_scope,
                          q.observation_date DESC NULLS LAST,
                          q.price_observation_id DESC
             ) AS latest
-            ORDER BY latest.standardized_price_usd NULLS LAST,
-                     latest.store_name, latest.price_scope
+                        ORDER BY latest.store_name, latest.price_scope
             """,
             (product["product_id"], price_scope, price_scope),
         ).fetchall()
 
-    records = [json_record(row) for row in listings]
+    unavailable_statuses = {
+        "pickup_unavailable_observed",
+        "out_of_stock",
+        "unavailable",
+    }
+    comparable = []
+    excluded = []
+
+    for row in listings:
+        if row["availability_status"] in unavailable_statuses:
+            reason = "unavailable"
+        elif row["advertised_price_usd"] is None:
+            reason = "missing_advertised_price"
+        elif row["standardized_price_usd"] is None:
+            reason = "missing_standardized_price"
+        else:
+            comparable.append(row)
+            continue
+
+        excluded.append({**json_record(row), "exclusion_reason": reason})
+
+    comparable.sort(key=lambda row: row["standardized_price_usd"])
+
+    status = "no_prices"
+    if comparable:
+        status = "ok"
+    elif excluded:
+        status = "no_comparable_prices"
 
     return {
-        "status": "ok" if records else "no_prices",
+        "status": status,
         "product": json_record(product),
-        "listings": records,
-    }
+        "listings": [json_record(row) for row in comparable],
+        "excluded_listings": excluded,
+    } 
 
 
 @mcp.tool
@@ -357,7 +386,11 @@ def write_price(
             ),
         ).fetchone()
 
-    return {"status": "saved", **json_record(inserted)}
+    return {
+        "status": "saved",
+        "has_comparable_price": inserted["standardized_price_usd"] is not None,
+        **json_record(inserted),
+    }
 
 
 if __name__ == "__main__":
@@ -365,3 +398,5 @@ if __name__ == "__main__":
         mcp.run(transport="stdio", show_banner=False)
     else:
         mcp.run(transport="http", host="127.0.0.1", port=8888, show_banner=False)
+
+
