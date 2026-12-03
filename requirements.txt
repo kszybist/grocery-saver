@@ -1,0 +1,6 @@
+fastmcp==3.4.12
+psycopg[binary]==3.3.9
+pandas==2.3.3
+matplotlib==3.10.8
+pytest==8.4.2
+black==25.11.0
