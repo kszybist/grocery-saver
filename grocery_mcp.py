@@ -137,6 +137,13 @@ def lookup_prices(
         name = re.sub(r"\bsmooth\b", "creamy", name, flags=re.IGNORECASE)
         variant = re.sub(r"\bsmooth\b", "creamy", variant, flags=re.IGNORECASE)
 
+    if product_name.strip().lower() == "pasta" and not (variety or "").strip():
+        return {
+            "status": "needs_clarification",
+            "missing_fields": ["variety"],
+            "question": "Which pasta shape would you like?",
+        }
+
     comparison_units = []
     comparison_quantities = []
     if target_quantity is not None:
