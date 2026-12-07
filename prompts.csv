@@ -1,0 +1,30 @@
+prompt,expected_product_id,expected_clarification,category,clarification_reply,reviewer comments,expected_size_handling,expected_no_match_response
+How much is a gallon of 2% milk?,,,unmatched,,fine,,I couldn’t find a gallon of 2% milk in our catalog. Would you like me to check whole milk instead?
+I need pasta to boil for dinner. What does it cost?,21,"Ask which pasta shape the shopper wants. Accept their own wording. For spaghetti, offer the recorded 16 oz box and confirm. If they name a different shape, look up that shape first.",ambiguous,"Spaghetti. | Yes, that box works.","I don't think a shopper would respond with ""a 16 oz box."" I think it's more likely a shopper would just say ""spaghetti"" (or ""penne"", ""rotini"", etc.). In this case, I think it's better for the clarification in column c to include a size clarification",Use the confirmed 16 oz spaghetti box.,
+Could you price a pound of meat for dinner?,11,"Ask what kind or cut of meat. For any ground meat, ask the shopper’s lean preference when the fat ratio matters. For ground beef, ask whether the recorded 85% lean works. For a whole cut, ask about the cut or preparation when needed.",ambiguous,"Ground beef. | Yes, 85% lean works.","again, I don't think a shopper would specify % lean unprompted - I think they should be prompted to specify % lean in column c regardless of which type of meat they specify",,
+Add a 15 oz can of chickpeas.,,,unmatched,,fine,,I couldn’t find a 15 oz can of chickpeas in our catalog. I’ll check retailer listings for the exact item.
+How much is a 16 oz jar of peanut butter?,23,Ask whether they want crunchy or creamy. The seed has a quote for creamy only.,ambiguous,"Creamy, please.","when asking for variety, the prompt should specifically ask ""crunchy or creamy?""",,
+Find a 16 oz jar of crunchy peanut butter.,,,unmatched,,fine,,I couldn’t find a 16 oz jar of crunchy peanut butter in our catalog. Would creamy work for you?
+Can you check cheese prices for me?,17,"Ask which kind of cheese. After shredded cheddar is chosen, offer the recorded 8 oz package and confirm.",ambiguous,Shredded cheddar. | That size works.,unlikely a shopper would specify the size of the cheese. I think it's fine to ask for variety and then display size options,Offer the 8 oz shredded cheddar package.,
+I need a jar of tomato pasta sauce.,22,,clear,,shopper unlikely to know size off the top of their head,Quote the single recorded 24 oz jar and state the size.,
+Find me a can of black beans.,26,,clear,,shopper unlikely to know size off the top of their head and is unlikely to have a strong preference between 15oz and 15.5oz since they are so close in size (and likely price),"Use the 15 oz default, or show both 15 and 15.5 oz cans with each actual size and advertised price. Ask about size only if the shopper sets a size constraint. Use a common unit for any value comparison.",
+Can you check the price of a dozen large white eggs?,14,,clear,,fine,,
+Look up a spread for my bagel.,33,Ask which spread.,ambiguous,Plain block cream cheese.,shopper response unlikely to include size,"After the shopper chooses the spread, quote the recorded 8 oz block and state its size.",
+Add a 16 oz box of pasta.,27,Ask which pasta shape.,ambiguous,"Penne, please.",fine,,
+How much is a five-pound bag of russet potatoes?,5,,clear,,fine,,
+I need a single 10 lb bag of russet potatoes. How much is it?,,,unmatched,,fine,,I couldn’t find a single 10 lb bag in our records. Would you like a price for the 5 lb bag instead?
+Put a pound of Gala apples on my list.,2,,clear,,fine,,
+What's the price of a pound of salted butter?,,,unmatched,,fine,,I couldn’t find a one-pound package of salted butter in our catalog. Would you like me to check unsalted butter?
+Price a 2 lb bag of brown rice.,,,unmatched,,fine,,I couldn’t find a 2 lb bag of brown rice in our catalog. I’ll check retailer listings for the exact item.
+I need Dijon mustard.,,,unmatched,,shopper unlikely to know size off the top of their head,Report no exact match for Dijon. The seed lists yellow mustard. No size question is needed.,I couldn’t find Dijon mustard in our catalog. Would you like me to check yellow mustard instead?
+I'm looking for a gallon of whole milk.,15,,clear,,fine,,
+What does a pound of chicken breast cost?,10,"Ask whether boneless, skinless chicken breast works.",ambiguous,"Yes, boneless and skinless is fine.","be prepared for shopper not to specify ""boneless, skinless""",Quote on the requested per-pound basis and label the package weight separately when relevant.,
+Price a jar of creamy peanut butter for me. Go with the usual size.,23,,clear,,shopper unlikely to know size off the top of their head,Use the sole recorded 16 oz jar and name the size.,
+Can you find a dozen large brown eggs?,,,unmatched,,fine,,I couldn’t find a dozen large brown eggs in our catalog. Would you like me to check large white eggs?
+I want creamy peanut butter for lunches. What jar sizes do you have?,23,Offer the recorded 16 oz jar and ask whether it works. Accept no size preference.,ambiguous,Any size is fine with me.,good,"Once the shopper accepts any size, use the 16 oz jar.",
+Could you check peanut butter prices for me?,23,"Ask whether they want crunchy or creamy. For creamy, offer the recorded 16 oz jar and confirm.",ambiguous,Creamy. | That jar works.,good,Use the confirmed 16 oz jar.,
+"I'd like frozen blueberries, but I don't know what bag sizes you have. Can you help me pick one?",35,"Offer the recorded 12, 16 and 32 oz bags. Ask which size to price, allowing any size.",ambiguous,A 16 oz bag would work.,good,"After offering 12, 16 and 32 oz, return the advertised price of a 16 oz bag.",
+What would a bag of frozen blueberries cost? Pick a size for me.,35,,clear,,,"Use the middle recorded bag, 16 oz, and state the size and advertised bag price.",
+How much is whole milk?,15,,clear,,,Use the seed's one-gallon default and state it.,
+What do large white eggs cost?,14,,clear,,,Use the seed's one-dozen default and state it.,
+Add yellow mustard to my list.,30,,clear,,,Use the single recorded 8 oz bottle and state its size.,
