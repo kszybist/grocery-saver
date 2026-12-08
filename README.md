@@ -107,5 +107,12 @@ Add a server entry to `~/Library/Application Support/Claude/claude_desktop_confi
 
 Confirm that both tools are available. A request for “pasta” should prompt for the pasta shape.
 
-<!-- After merging the test PR, add the pytest command and describe the test's
-seeded database dependency. Add the Intel Mac workaround once verified. -->
+### Run the potato lookup test
+
+With the virtual environment active, set the PostgreSQL connection variables using `.env.example` as a reference. Point them at a test database loaded with `load_grocery_seed.sql`, then run:
+
+```bash
+python -m pytest tests/test_potato_lookup.py -q
+```
+
+This read-only test checks that the unavailable Target quote for 5 lb of russet potatoes is excluded and that H-E-B ranks first among the comparable seed prices.
