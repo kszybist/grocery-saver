@@ -28,6 +28,12 @@ The advertised price is what the retailer displayed. The standardized price esti
 
 [`03_peanut_butter_lookup (1).sql`](03_peanut_butter_lookup%20%281%29.sql) is a standalone example that joins products, stores, and price observations to inspect the latest peanut butter quote per store.
 
+### Real quote demonstration
+
+The team saved a verified Target quote for creamy peanut butter and checked its price history in PostgreSQL. The [quote history query](sql/12_quote_history.sql) shows the observation ID, advertised price, observation date, and source URL.
+
+This demonstration is separate from the before-and-after evaluation, which uses a fixed snapshot of the seed data.
+
 ## Evaluation methodology
 
 [`prompts.csv`](prompts.csv) contains 29 requests: 11 clear, 10 ambiguous, and 8 with no exact catalog match. [`prompt_scoring.md`](prompt_scoring.md) defines the scripted replies and scoring rules.
