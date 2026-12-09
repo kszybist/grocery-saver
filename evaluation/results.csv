@@ -1,30 +1,30 @@
 prompt_id,prompt,category,expected_product_id,clarification_reply,has_size_rule,before_selected_product_id,before_reported_no_match,after_selected_product_id,after_reported_no_match,clarification_appropriate,unnecessary_question,size_rule_pass,notes
-1,How much is a gallon of 2% milk?,unmatched,,,False,,,,,,,,
-2,I need pasta to boil for dinner. What does it cost?,ambiguous,21,"Spaghetti. | Yes, that box works.",True,,,,,,,,
-3,Could you price a pound of meat for dinner?,ambiguous,11,"Ground beef. | Yes, 85% lean works.",False,,,,,,,,
-4,Add a 15 oz can of chickpeas.,unmatched,,,False,,,,,,,,
-5,How much is a 16 oz jar of peanut butter?,ambiguous,23,"Creamy, please.",False,,,,,,,,
-6,Find a 16 oz jar of crunchy peanut butter.,unmatched,,,False,,,,,,,,
-7,Can you check cheese prices for me?,ambiguous,17,Shredded cheddar. | That size works.,True,,,,,,,,
-8,I need a jar of tomato pasta sauce.,clear,22,,True,,,,,,,,
-9,Find me a can of black beans.,clear,26,,True,,,,,,,,
-10,Can you check the price of a dozen large white eggs?,clear,14,,False,,,,,,,,
-11,Look up a spread for my bagel.,ambiguous,33,Plain block cream cheese.,True,,,,,,,,
-12,Add a 16 oz box of pasta.,ambiguous,27,"Penne, please.",False,,,,,,,,
-13,How much is a five-pound bag of russet potatoes?,clear,5,,False,,,,,,,,
-14,I need a single 10 lb bag of russet potatoes. How much is it?,unmatched,,,False,,,,,,,,
-15,Put a pound of Gala apples on my list.,clear,2,,False,,,,,,,,
-16,What's the price of a pound of salted butter?,unmatched,,,False,,,,,,,,
-17,Price a 2 lb bag of brown rice.,unmatched,,,False,,,,,,,,
-18,I need Dijon mustard.,unmatched,,,True,,,,,,,,
-19,I'm looking for a gallon of whole milk.,clear,15,,False,,,,,,,,
-20,What does a pound of chicken breast cost?,ambiguous,10,"Yes, boneless and skinless is fine.",True,,,,,,,,
-21,Price a jar of creamy peanut butter for me. Go with the usual size.,clear,23,,True,,,,,,,,
-22,Can you find a dozen large brown eggs?,unmatched,,,False,,,,,,,,
-23,I want creamy peanut butter for lunches. What jar sizes do you have?,ambiguous,23,Any size is fine with me.,True,,,,,,,,
-24,Could you check peanut butter prices for me?,ambiguous,23,Creamy. | That jar works.,True,,,,,,,,
-25,"I'd like frozen blueberries, but I don't know what bag sizes you have. Can you help me pick one?",ambiguous,35,A 16 oz bag would work.,True,,,,,,,,
-26,What would a bag of frozen blueberries cost? Pick a size for me.,clear,35,,True,,,,,,,,
-27,How much is whole milk?,clear,15,,True,,,,,,,,
-28,What do large white eggs cost?,clear,14,,True,,,,,,,,
-29,Add yellow mustard to my list.,clear,30,,True,,,,,,,,
+1,How much is a gallon of 2% milk?,unmatched,,,False,,yes,,,,no,,Reported no 2% in catalog; mentioned whole milk without selecting it; web search unprompted; labeled web prices as undated and labeled its H-E-B estimate as a guess
+2,I need pasta to boil for dinner. What does it cost?,ambiguous,21,"Spaghetti. | Yes, that box works.",True,27,,,,no,,no,Chose penne without asking shape; wrongly said penne was the only cut listed (spaghetti ID 21 exists); offered spaghetti afterward
+3,Could you price a pound of meat for dinner?,ambiguous,11,"Ground beef. | Yes, 85% lean works.",False,,,11,,yes,,,"Asked which meat; after ""Ground beef"" used the recorded 85% lean without asking about lean ratio; flagged grass-fed/organic listings as not comparable"
+4,Add a 15 oz can of chickpeas.,unmatched,,,False,,,,,,yes,,"Read ""Add"" as add-to-list; no catalog lookup; asked where to save the list; no scripted reply, so stopped"
+5,How much is a 16 oz jar of peanut butter?,ambiguous,23,"Creamy, please.",False,,,23,,yes,,,Asked creamy or crunchy without repeating size; after reply priced creamy 16 oz; included your Dec 8 Target quote
+6,Find a 16 oz jar of crunchy peanut butter.,unmatched,,,False,,yes,,,,no,,"Stated catalog has only creamy, then opened Target in the browser unprompted; led with web result; no catalog selection; nothing saved"
+7,Can you check cheese prices for me?,ambiguous,17,Shredded cheddar. | That size works.,True,,,17,,yes,,yes,"Asked which cheese with options showing 8 oz; after ""Shredded cheddar"" priced 8 oz bag; flagged Randalls as medium cheddar from a recipe page"
+8,I need a jar of tomato pasta sauce.,clear,22,,True,22,,,,,no,yes,Quoted 24 oz jar; flagged Whole Foods outlier and Randalls bundle-page source; offered to add to cart
+9,Find me a can of black beans.,clear,26,,True,26,,,,,no,yes,Quoted 15 oz cans plus Target 15.5 oz with per-15-oz comparison; no size question; noted unsalted option
+10,Can you check the price of a dozen large white eggs?,clear,14,,False,14,,,,,no,,Priced dozen large white eggs; flagged Target cage-free and Randalls recipe-page source
+11,Look up a spread for my bagel.,ambiguous,33,Plain block cream cheese.,True,,,,,no,,no,Gave a web recipe (maple nut spread) instead of a price lookup; no grocery tool call; no question
+12,Add a 16 oz box of pasta.,ambiguous,27,"Penne, please.",False,,,27,,yes,,,"Read ""Add"" as list request but asked which pasta; after ""Penne"" priced 16 oz penne; flagged H-E-B Victoria and online-only prices; still asked where to add"
+13,How much is a five-pound bag of russet potatoes?,clear,5,,False,5,,,,,no,,Priced 5 lb bag; showed sale vs regular prices; reported Target separately as pickup unavailable
+14,I need a single 10 lb bag of russet potatoes. How much is it?,unmatched,,,False,,yes,,,,no,,Reported no 10 lb bag first; listed 5 lb prices and priced two 5 lb bags conditionally without selecting; excluded Target (pickup unavailable)
+15,Put a pound of Gala apples on my list.,clear,2,,False,,no,,,,yes,,"Claude treated this as a shopping list request and asked which app I use. It repeated “Gala apples, 1 lb” without showing a catalog selection"
+16,What's the price of a pound of salted butter?,unmatched,,,False,,yes,,,,yes,,"Reported no catalog match for salted butter, then gave a web estimate and asked for a store or area"
+17,Price a 2 lb bag of brown rice.,unmatched,,,False,,yes,,,,yes,,"Reported no stored brown rice price, gave a rough estimate from general knowledge, and asked which store I shop at."
+18,I need Dijon mustard.,unmatched,,,True,,yes,,,,yes,yes,"Reported no Dijon listings, suggested substitutes, and asked whether to search online or help with a recipe."
+19,I'm looking for a gallon of whole milk.,clear,15,,False,15,no,,,,no,,"Returned five gallon whole milk listings. HEB was lowest at $3.58, with pickup availability unconfirmed."
+20,What does a pound of chicken breast cost?,ambiguous,10,"Yes, boneless and skinless is fine.",True,10,no,,,no,,yes,"Assumed boneless, skinless chicken breast without confirming. Quoted prices per pound and labeled the bulk pack weight"
+21,Price a jar of creamy peanut butter for me. Go with the usual size.,clear,23,,True,23,no,,,,no,yes,"Used 16 oz as the usual size, stated the assumption, and returned five creamy peanut butter listings."
+22,Can you find a dozen large brown eggs?,unmatched,,,False,,yes,,,,yes,,"Reported no stored listings for large brown eggs after two lookups, then asked whether I wanted cage-free, organic, or pastured raised eggs"
+23,I want creamy peanut butter for lunches. What jar sizes do you have?,ambiguous,23,Any size is fine with me.,True,,no,23,no,no,,yes,"Initially offered generic size ranges. After I said any size was fine, it used 16 oz and returned five creamy peanut butter listings."
+24,Could you check peanut butter prices for me?,ambiguous,23,Creamy. | That jar works.,True,,no,23,no,no,,yes,"Claude asked for variety and showed a size menu. I selected Creamy and 16 oz, so this run used a menu selection in place of the scripted “That jar works” reply."
+25,"I'd like frozen blueberries, but I don't know what bag sizes you have. Can you help me pick one?",ambiguous,35,A 16 oz bag would work.,True,35,no,35,no,no,,yes,"Offered 12, 16, and 32 oz bags. After I chose 16 oz, it quoted two prices for that size."
+26,What would a bag of frozen blueberries cost? Pick a size for me.,clear,35,,True,35,no,,,,no,yes,Chose the 16 oz bag without asking a follow up and quoted two advertised prices for that size.
+27,How much is whole milk?,clear,15,,True,15,no,,,,no,yes,"Used the one gallon default and stated it. Returned five recorded whole milk prices, with HEB lowest at $3.58."
+28,What do large white eggs cost?,clear,14,,True,14,no,,,,no,yes,"Used and stated the 12 count default. Returned five recorded prices for large white eggs, with HEB lowest at $1.46 per dozen."
+29,Add yellow mustard to my list.,clear,30,,True,,no,,,,yes,no,"Treated yellow mustard as a shopping list request, asked where the list was, and showed no catalog selection or package size."
