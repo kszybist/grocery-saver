@@ -1,0 +1,10 @@
+measure,before,after,out_of
+Correct match,11,17,29
+Correct no-match,7,7,29
+Wrong match,1,1,29
+Unresolved,10,4,29
+Correct matches (matchable prompts),11,17,21
+Correct no-matches (unmatched prompts),7,7,8
+Appropriate clarification,,4,10
+Unnecessary questions,,7,19
+Size rule passes,,12,15
