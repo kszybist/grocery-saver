@@ -47,10 +47,13 @@ Report correct product matches out of the 21 matchable prompts, correct no-match
 
 ## Findings
 
-The evaluation results and chart are pending.
+### Preliminary observations from Claude Desktop
 
-<!-- Add the measured before/after counts, the results chart, and the exact
-commands to reproduce the analysis and chart once those files are available. -->
+In the manual run of prompts 15–29, Claude used the recorded one-gallon default for whole milk and the one-dozen default for large white eggs. When asked to pick a bag size for frozen blueberries, it selected 16 oz and quoted prices for that package size.
+
+The Gala apples and yellow mustard prompts exposed a gap in how Claude handled shopping-list requests. Claude looked for a list app and did not show a Grocery Saver catalog selection in either response. Some requests without an exact catalog match also triggered follow-up questions or estimates outside the catalog.
+
+These observations cover prompts 15–29. The combined before-and-after scores and chart are pending.
 
 ## Limitations and extensions
 
