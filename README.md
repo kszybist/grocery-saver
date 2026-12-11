@@ -1,6 +1,6 @@
 # Grocery Saver
 
-Grocery Saver is a Model Context Protocol (MCP) server for looking up grocery prices and recording new price observations. It uses PostgreSQL and can run locally in Claude Desktop.
+Grocery Saver is a Model Context Protocol (MCP) server for looking up grocery prices and recording new price observations. It uses PostgreSQL and can run locally in Claude Desktop or Codex.
 
 ## Analysis goal
 
@@ -93,11 +93,11 @@ Future work could collect repeated observations across more store locations, rec
 
 ## Reproduce the setup
 
-Install Git, Python 3.13, and [Claude Desktop](https://claude.com/download). We used Python 3.13 for the macOS setup. See the [Claude Desktop system requirements](https://support.claude.com/en/articles/10065433-install-claude-desktop) for supported operating systems. The Linux app is in beta.
+Install Git and Python 3.13. Choose [Codex](#add-grocery-saver-to-codex) or [Claude Desktop](https://claude.com/download) as your MCP host. We used Python 3.13 for the macOS setup. See the [Claude Desktop system requirements](https://support.claude.com/en/articles/10065433-install-claude-desktop) for supported operating systems. The Linux app is in beta.
 
 ### Install Grocery Saver
 
-**macOS or Linux terminal**
+**macOS, Linux, or WSL terminal**
 
 ```bash
 git clone https://github.com/kszybist/grocery-saver.git
@@ -171,6 +171,48 @@ On Windows, use JSON-escaped backslashes. Replace the `command` and `args` lines
 4. Confirm that Claude calls `lookup_prices` and returns recorded listings.
 
 If Grocery Saver is missing, check the JSON syntax and both file paths. If it appears but the lookup fails, check that your computer can reach PostgreSQL and that the database settings are correct.
+
+### Add Grocery Saver to Codex
+
+The Codex CLI and the Codex extension for VS Code share one MCP configuration when both run under the same WSL user. Complete the Linux installation steps and PostgreSQL setup above in WSL. If you use a database proxy, keep it running at a host and port reachable from WSL.
+
+#### Register the server once
+
+From the repository root in WSL, run `pwd` to get the absolute path to your clone. Add the following tables to `~/.codex/config.toml` in your WSL home directory (create the directory and file if needed). If an entry for `grocery-saver` already exists, edit it in place. Replace both occurrences of `/absolute/path/to/grocery-saver` with the path from `pwd`, then fill in your PostgreSQL settings. Keep this user-level file private since it contains your database password.
+
+```toml
+[mcp_servers.grocery-saver]
+command = "/absolute/path/to/grocery-saver/.venv/bin/python"
+args = ["/absolute/path/to/grocery-saver/grocery_mcp.py"]
+
+[mcp_servers.grocery-saver.env]
+GROCERY_MCP_TRANSPORT = "stdio"
+PGHOST = "YOUR_DATABASE_HOST"
+PGPORT = "5432"
+PGDATABASE = "grocery_saver"
+PGUSER = "YOUR_DATABASE_USERNAME"
+PGPASSWORD = "YOUR_DATABASE_PASSWORD"
+PGSSLMODE = "require"
+```
+
+Codex starts the Python server when it connects. Use the port, database name, and SSL mode for your connection. See the [Codex MCP configuration reference](https://developers.openai.com/codex/mcp/).
+
+#### Open a Codex chat
+
+- **WSL terminal.** Install the [Codex CLI](https://developers.openai.com/codex/cli/) in WSL. Run `codex mcp list` and confirm that `grocery-saver` appears. From the repository root, run `codex`, sign in if prompted, and type `/mcp` in the chat to check that the server is connected.
+- **VS Code.** Install Microsoft's WSL extension and run `code .` from the repository root in WSL. Check that the lower-left corner shows your WSL distribution. In that window, install or enable the [Codex extension](https://developers.openai.com/codex/ide/), open **Codex** in the sidebar, sign in, and start a new local chat. If Codex was already open when you edited the configuration, reload the window first.
+
+#### Make a test lookup
+
+Paste this request into either chat.
+
+> Use Grocery Saver's `lookup_prices` tool to look up 5 lb of russet potatoes. Show me the cheapest comparable store and any excluded quotes.
+
+Open the tool call in the conversation and check that Codex invoked `lookup_prices`. With the original seed data, H-E-B ranks first and Target is excluded because its quote is unavailable. A database with newer observations may return a different ranking.
+
+To test clarification, ask “Call `lookup_prices` with `product_name` set to `pasta` and leave the shape unspecified.” The tool should ask which pasta shape you want. Reply with a shape and check that Codex calls the tool again with your answer.
+
+If the server fails to start, check that both absolute paths exist in WSL and that the virtual environment has the dependencies from `requirements.txt`. If the tool runs but reports a database connection error, check the PostgreSQL settings and proxy connection, if applicable.
 
 ### Run the potato lookup test
 
