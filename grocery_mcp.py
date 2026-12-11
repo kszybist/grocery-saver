@@ -240,7 +240,7 @@ def lookup_prices(
         "product": json_record(product),
         "listings": [json_record(row) for row in comparable],
         "excluded_listings": excluded,
-    } 
+    }
 
 
 @mcp.tool
@@ -405,5 +405,3 @@ if __name__ == "__main__":
         mcp.run(transport="stdio", show_banner=False)
     else:
         mcp.run(transport="http", host="127.0.0.1", port=8888, show_banner=False)
-
-
