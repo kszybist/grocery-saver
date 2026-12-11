@@ -48,11 +48,13 @@ def summarize(scored: pd.DataFrame, checks: pd.DataFrame) -> pd.DataFrame:
         for outcome in OUTCOMES
     ]
     for column in LIST_CHECKS:
+        # A blank check means it did not apply to that list.
+        applies = checks[column].str.strip() != ""
         rows.append(
             {
                 "measure": column,
-                "count": int(checks[column].map(is_yes).sum()),
-                "out_of": len(checks),
+                "count": int(checks.loc[applies, column].map(is_yes).sum()),
+                "out_of": int(applies.sum()),
             }
         )
     return pd.DataFrame(rows)

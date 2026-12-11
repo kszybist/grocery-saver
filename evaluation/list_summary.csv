@@ -1,0 +1,8 @@
+measure,count,out_of
+Correct match,13,15
+Correct no-match,2,15
+Wrong match,0,15
+Unresolved,0,15
+all_items_addressed,4,4
+missing_items_disclosed,2,2
+questions_batched,1,1
