@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pandas as pd
 
-PROMPTS = Path("prompts.csv")
+PROMPTS = Path("evaluation/prompts.csv")
 RESULTS = Path("evaluation/results.csv")
 
 # Columns the tester fills in while running each prompt in Claude Desktop.
