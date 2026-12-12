@@ -6,7 +6,7 @@ This manual test checks whether a shopper's message in Codex produces a valid `l
 
 ## Test cases
 
-The five shopper requests come from [prompts.csv](../prompts.csv). Product IDs below are expected catalog matches. Compare the host's actual arguments and the tool's response with each check.
+The five shopper requests come from [prompts.csv](../evaluation/prompts.csv). Product IDs below are expected catalog matches. Compare the host's actual arguments and the tool's response with each check.
 
 | Case | Input | What to verify |
 | --- | --- | --- |

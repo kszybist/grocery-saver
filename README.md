@@ -34,11 +34,11 @@ The team saved a Target quote for creamy peanut butter and checked its price his
 ## Testing and validation
 
 - The [automated potato lookup test](tests/test_potato_lookup.py) checks that the unavailable Target quote for 5 lb of russet potatoes is excluded and that H-E-B ranks first among comparable seed prices. See [how to run the test](#run-the-potato-lookup-test).
-- The [manual host validation notes](item-10-host-validation.md) document free-text tool-call checks in Codex CLI. The prompt evaluation below was conducted in Claude Desktop.
+- The [manual host validation notes](docs/item-10-host-validation.md) document free-text tool-call checks in Codex CLI. The prompt evaluation below was conducted in Claude Desktop.
 
 ## Evaluation methodology
 
-We evaluated 29 shopper requests from [`prompts.csv`](prompts.csv). The set includes 11 clear requests, 10 ambiguous requests, and 8 requests with no exact catalog match. [`prompt_scoring.md`](prompt_scoring.md) defines the scripted replies and scoring rules.
+We evaluated 29 shopper requests from [`prompts.csv`](evaluation/prompts.csv). The set includes 11 clear requests, 10 ambiguous requests, and 8 requests with no exact catalog match. [`prompt_scoring.md`](evaluation/prompt_scoring.md) defines the scripted replies and scoring rules.
 
 1. Start a fresh conversation for each prompt and record the first response and any selected catalog product ID.
 2. If Claude asks a relevant follow-up, provide the corresponding scripted reply and record the final response. Carry forward the first score when there is no follow-up.
