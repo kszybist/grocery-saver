@@ -12,9 +12,9 @@ The seed dataset contains 25 catalog products and 125 product–store observatio
 
 | Table | What it records |
 | --- | --- |
-| [`products`](create_products.sql) | Catalog items, target quantities, and comparison units |
-| [`stores`](create_stores.sql) | Retailers, store locations, and fulfillment context |
-| [`store_products`](create_store_products.sql) | Listing names, package sizes, advertised prices and price bases, standardized prices, observation dates, price scopes, availability, source URLs, and comparison notes |
+| [`products`](sql/create_schema.sql) | Catalog items, target quantities, and comparison units |
+| [`stores`](sql/create_schema.sql) | Retailers, store locations, and fulfillment context |
+| [`store_products`](sql/create_schema.sql) | Listing names, package sizes, advertised prices and price bases, standardized prices, observation dates, price scopes, availability, source URLs, and comparison notes |
 
 The advertised price is what the retailer displayed. The standardized price estimates the price at the catalog's comparison quantity when the units are compatible. We retain the actual package size for shoppers looking for a specific size.
 
@@ -118,7 +118,7 @@ py -3.13 -m venv .venv
 ### Connect to PostgreSQL
 
 - **Shared team database.** Use the host, port, database name, username, password, and SSL mode provided by the team for your authorized connection.
-- **Fresh database.** Create a PostgreSQL database and run these SQL files in order: [`create_products.sql`](create_products.sql), [`create_stores.sql`](create_stores.sql), [`create_store_products.sql`](create_store_products.sql), and [`load_grocery_seed.sql`](load_grocery_seed.sql). The expected seed counts are 25 products, 5 stores, and 125 observation rows.
+- **Fresh database.** Create an empty PostgreSQL database. Run [`sql/create_schema.sql`](sql/create_schema.sql) to create the three tables. Then run [`load_grocery_seed.sql`](load_grocery_seed.sql) to load the data. The expected seed counts are 25 products, 5 stores, and 125 observation rows.
 
 Use [`.env.example`](.env.example) as a reference for the connection variables. Keep working credentials out of GitHub.
 
@@ -216,7 +216,7 @@ If the server fails to start, check that both absolute paths exist in WSL and th
 
 ### Run the potato lookup test
 
-From the repository root, set the PostgreSQL connection variables in your terminal using `.env.example` as a reference. Use a test database prepared with the four SQL files above. Claude Desktop's connection settings are passed to its tool process, so set them separately in the terminal for this test.
+From the repository root, set the PostgreSQL connection variables in your terminal using `.env.example` as a reference. Use a test database prepared with the schema and seed scripts above. Claude Desktop's connection settings are passed to its tool process, so set them separately in the terminal for this test.
 
 **macOS or Linux**
 
