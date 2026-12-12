@@ -8,7 +8,7 @@ The goal of this project is to demonstrate the feasibility of using MCP to allow
 
 ## Data sources and collection
 
-The seed dataset contains 25 catalog products and 125 product–store observations across five retailers: H-E-B, Walmart, Target, Randalls, and Whole Foods Market. We compiled the initial observations from retailer listings with ChatGPT-assisted research and assembled them into CSV files for loading into PostgreSQL. Some rows record missing or unavailable quotes. The [seed SQL](load_grocery_seed.sql) includes the individual listings and their source URLs.
+The seed dataset contains 25 catalog products and 125 product–store observations across five retailers: H-E-B, Walmart, Target, Randalls, and Whole Foods Market. We compiled the initial observations from retailer listings with ChatGPT-assisted research and assembled them into CSV files for loading into PostgreSQL. Some rows record missing or unavailable quotes. The [seed SQL](sql/load_grocery_seed.sql) includes the individual listings and their source URLs.
 
 | Table | What it records |
 | --- | --- |
@@ -118,7 +118,7 @@ py -3.13 -m venv .venv
 ### Connect to PostgreSQL
 
 - **Shared team database.** Use the host, port, database name, username, password, and SSL mode provided by the team for your authorized connection.
-- **Fresh database.** Create an empty PostgreSQL database. Run [`sql/create_schema.sql`](sql/create_schema.sql) to create the three tables. Then run [`load_grocery_seed.sql`](load_grocery_seed.sql) to load the data. The expected seed counts are 25 products, 5 stores, and 125 observation rows.
+- **Fresh database.** Create an empty PostgreSQL database. Run [`sql/create_schema.sql`](sql/create_schema.sql) to create the three tables. Then run [`load_grocery_seed.sql`](sql/load_grocery_seed.sql) to load the data. The expected seed counts are 25 products, 5 stores, and 125 observation rows.
 
 Use [`.env.example`](.env.example) as a reference for the connection variables. Keep working credentials out of GitHub.
 
