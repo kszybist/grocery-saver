@@ -1,10 +1,10 @@
 # Grocery Saver
 
-Grocery Saver is a Model Context Protocol (MCP) server for looking up grocery prices and recording new price observations. It uses PostgreSQL and can run locally in Claude Desktop or Codex.
+Grocery Saver is a Model Context Protocol (MCP) server used to look up prices of particular grocery items and identify the lowest cost options across multiple stores. It uses PostgreSQL and can run locally in Claude Desktop or Codex.
 
 ## Analysis goal
 
-We evaluate whether answering a clarifying question helps the assistant identify the grocery product the shopper intended. We also check whether the assistant correctly reports when the catalog has no exact match.
+The goal of this project is to demonstrate the feasibility of using MCP to allow AI applications to more quickly identify low cost grocery items by querying an existing database. We evaluate whether answering a clarifying question helps the assistant identify the grocery product the shopper intended. We also check whether the assistant correctly reports when the catalog has no exact match.
 
 ## Data sources and collection
 
