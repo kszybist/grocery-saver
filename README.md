@@ -1,56 +1,118 @@
 # Grocery Saver
 
-Grocery Saver is a Model Context Protocol (MCP) server used to look up prices of particular grocery items and identify the lowest cost options across multiple stores. It uses PostgreSQL and can run locally in Claude Desktop or Codex.
+A shopper pastes in a weekly grocery list and asks, “Where should I shop to spend the least?” Grocery Saver lets an AI application answer from recorded prices at five Austin grocery stores. The application sends each item on the list to a Model Context Protocol (MCP) server, which uses Python and PostgreSQL to match the item, compare prices for the requested quantity, and flag quotes that are not comparable. The application then totals the list at each store and shows when splitting the trip between stores costs less.
 
-## Analysis goal
+## Project objective
 
-The goal of this project is to demonstrate the feasibility of using MCP to allow AI applications to more quickly identify low cost grocery items by querying an existing database. We evaluate whether answering a clarifying question helps the assistant identify the grocery product the shopper intended. We also check whether the assistant correctly reports when the catalog has no exact match.
+Our objective is to help shoppers save money on groceries. A small difference on one item matters little, but differences across a weekly list add up. The useful question is which stores sell which items on the list for the least, and whether one trip or two is cheaper overall. In our grocery list test, for example, one four-item list cost $8.11 in a single trip to Walmart and $7.44 split between Walmart and H-E-B.
+
+A list total is only as good as each line on it, which raises two questions. First, can the assistant identify every item from everyday language, ask for a missing detail such as which cheese, and say plainly when an item is not in the data instead of substituting something else? One misidentified item makes the whole total wrong. Second, are the prices being added up comparable: the same quantity, available to buy, and recorded for a known store?
+
+We evaluated item identification with 29 scripted shopper requests and 4 grocery lists in Claude Desktop. We compared the first and final answers to see how often a request ended with the intended item or a correct report that the item was not in the data. For comparability, a reproducible five-store lookup shows how package size and availability change which store ranks first.
 
 ## Data sources and collection
 
-The seed dataset contains 25 catalog products and 125 product–store observations across five retailers: H-E-B, Walmart, Target, Randalls, and Whole Foods Market. We compiled the initial observations from retailer listings with ChatGPT-assisted research and assembled them into CSV files for loading into PostgreSQL. Some rows record missing or unavailable quotes. The [seed SQL](sql/load_grocery_seed.sql) includes the individual listings and their source URLs.
+### Retailer listings
 
-| Table | What it records |
+The team used ChatGPT-assisted research to compile retailer product pages, online catalog entries, and retailer recipe or bundle pages that displayed an item price. The collection targeted Austin, Texas, using ZIP code 78704 as the starting point. The five retailers were H-E-B, Walmart, Target, Randalls, and Whole Foods Market. Where a listing came from another branch or a general online page, the observation records that scope. The team organized the listings in CSV files and loaded them into PostgreSQL. The seed contains 25 catalog products and 125 product–store observations, all dated December 1, 2026, including entries with missing prices or unavailable items. The [seed SQL](sql/load_grocery_seed.sql) preserves the source URLs and comparison notes.
+
+To check the collection, the team looked up a random sample of `store_products` observations on the retailers' websites. In every sampled case, the price on the website matched the recorded price. This suggests the seed data was collected accurately. The check covers the sampled rows rather than every observation, and retailer prices can change after the observation date.
+
+### Database tables
+
+[`sql/create_schema.sql`](sql/create_schema.sql) creates three tables. `store_products` links each price observation to one row in `products` and one row in `stores`.
+
+#### `products`
+
+One row per catalog item (25 rows). The product ID is also the answer key for matchable evaluation prompts.
+
+| Field | Description |
 | --- | --- |
-| [`products`](sql/create_schema.sql) | Catalog items, target quantities, and comparison units |
-| [`stores`](sql/create_schema.sql) | Retailers, store locations, and fulfillment context |
-| [`store_products`](sql/create_schema.sql) | Listing names, package sizes, advertised prices and price bases, standardized prices, observation dates, price scopes, availability, source URLs, and comparison notes |
+| `product_id` | Integer primary key for the catalog item. |
+| `product_name` | Catalog name that `lookup_prices` searches with PostgreSQL full-text search, such as "Creamy peanut butter". |
+| `target_quantity` | Comparison quantity for the item, such as 5 for a 5 lb bag. Must be greater than zero. |
+| `target_unit` | Unit of the comparison quantity: `oz`, `lb`, `fl oz`, `gallon`, `count`, or `each`. |
 
-The advertised price is what the retailer displayed. The standardized price estimates the price at the catalog's comparison quantity when the units are compatible. We retain the actual package size for shoppers looking for a specific size.
+#### `stores`
 
-## How the tools work
+One row per retailer branch (5 rows).
 
-[`grocery_mcp.py`](grocery_mcp.py) exposes two tools.
+| Field | Description |
+| --- | --- |
+| `store_id` | Integer primary key for the store. |
+| `store_name` | Retailer name, such as "H-E-B" or "Whole Foods Market". |
+| `location_name` | Branch the prices refer to, such as "SoCo H-E-B". |
+| `street_address`, `city`, `state` | Branch address. |
+| `store_zip` | ZIP code of the branch itself. |
+| `requested_zip` | ZIP code used to choose the branch (78704). It can differ from `store_zip`. |
+| `website_url` | Retailer's official site. `write_price` only accepts source URLs on this domain. |
+| `fulfillment_context` | How the price applies: `pickup` or `in_store`. |
+| `location_source_url` | Page used to identify the branch. |
+| `location_verified_date` | Date the branch details were checked. |
+| `location_notes` | Notes about the branch choice. |
 
-- `lookup_prices` uses PostgreSQL full-text search to match catalog products. It can ask for details such as peanut butter variety or pasta shape. It selects the latest observation per store and price scope, ranks comparable quotes, and reports excluded observations separately.
-- `write_price` validates and saves a confirmed quote for a catalog product and store. It returns the observation ID and indicates whether the quote can be standardized for comparison.
+#### `store_products`
 
-The [peanut butter lookup query](03_peanut_butter_lookup%20%281%29.sql) shows how to join products, stores, and price observations to inspect the latest peanut butter quote per store.
+One row per price observation (125 seed rows). New quotes are appended, so earlier observations stay in the history.
 
-### Real quote demonstration
+| Field | Description |
+| --- | --- |
+| `price_observation_id` | Primary key generated by PostgreSQL for each observation. |
+| `product_id` | Catalog item the listing matches. References `products`. |
+| `store_id` | Store the listing belongs to. References `stores`. |
+| `actual_product_name` | Listing title as shown by the retailer, such as "Jif Creamy Peanut Butter". |
+| `package_size` | Size as listed, such as "16 oz" or "5 lb". It reveals differences such as a larger bag. |
+| `advertised_price_usd` | Price the retailer displayed. Must be greater than zero when present. |
+| `advertised_price_basis` | What the price covers: `package`, `per_lb`, or `per_each`. |
+| `retailer_estimated_package_price_usd` | Retailer's estimated charge for a package sold by weight, when shown. |
+| `retailer_maximum_package_price_usd` | Retailer's maximum charge for a variable-weight package, when shown. |
+| `standardized_price_usd` | Price converted to the catalog's comparison quantity, used to rank stores. Example: a 2 lb bag of Gala apples at $5.29 gives $2.65 for the 1 lb target, though the shopper still buys the whole bag. |
+| `currency` | Currency of the prices. Defaults to USD. |
+| `observation_date` | Date the price was recorded. |
+| `price_scope` | Where the price applies: a branch, such as "Austin South Lamar, Austin, TX", or a general online listing. |
+| `availability_status` | What the retailer showed about stock, such as `listed_in_local_catalog`, `pickup_available`, `pickup_unavailable_observed`, or `not_confirmed`. Unavailable quotes are excluded from rankings. |
+| `regular_price_evidence` | Kind of price shown, such as `displayed_item_price` or `retailer_reference_price` next to a promotion. |
+| `source_url` | Page where the price was observed. |
+| `normalization_formula` | How `standardized_price_usd` was calculated, such as "posted dollars per pound × target pounds". |
+| `comparison_notes` | Qualifications, such as a different branch, an organic variety, or an unverified price. |
 
-The team saved a Target quote for creamy peanut butter and checked its price history in PostgreSQL. The [demo screenshots](docs/demo/) document the demonstration. The [quote history query](sql/12_quote_history.sql) shows the observation ID, advertised price, observation date, and source URL.
+## Methodology
 
-## Testing and validation
+The Grocery Saver MCP server provides two tools, both defined in [grocery_mcp.py](grocery_mcp.py):
 
-- The [automated potato lookup test](tests/test_potato_lookup.py) checks that the unavailable Target quote for 5 lb of russet potatoes is excluded and that H-E-B ranks first among comparable seed prices. See [how to run the test](#run-the-potato-lookup-test).
-- The [manual host validation notes](docs/item-10-host-validation.md) document free-text tool-call checks in Codex CLI. The prompt evaluation below was conducted in Claude Desktop.
+- **`lookup_prices`** finds an item and compares its recorded prices across the five stores.
+- **`write_price`** adds a new price that a shopper has confirmed.
 
-## Evaluation methodology
+For a grocery list, the AI application calls `lookup_prices` once per item and combines the results into a total for each store.
 
-We evaluated 29 shopper requests from [`prompts.csv`](evaluation/prompts.csv). The set includes 11 clear requests, 10 ambiguous requests, and 8 requests with no exact catalog match. [`prompt_scoring.md`](evaluation/prompt_scoring.md) defines the scripted replies and scoring rules.
+### Compare retailer quotes
 
-1. Start a fresh conversation for each prompt and record the first response and any selected catalog product ID.
-2. If Claude asks a relevant follow-up, provide the corresponding scripted reply and record the final response. Carry forward the first score when there is no follow-up.
-3. Score each response as a correct match, correct no-match, wrong match, or unresolved. Score clarification quality and size handling separately.
+`lookup_prices` uses PostgreSQL full-text search to find the product a shopper describes in `products`, and it can ask for a missing detail such as pasta shape. For the matched product, it selects the latest observation per store and price scope from `store_products`, ranks the comparable quotes, and lists any excluded quotes with the reason, such as an item that was unavailable for pickup. For the potato example, the [automated test](tests/test_potato_lookup.py) checks both the first-ranked store and the treatment of an unavailable quote. See [how to run the potato lookup test](#run-the-potato-lookup-test).
 
-A **correct match** means the assistant selected the expected catalog product ID. A **correct no-match** means it explicitly reported that there was no exact catalog match for an unmatched prompt. A **wrong match** means it selected an incorrect product ID. An **unresolved** response includes cases where the assistant did not make a selection or correctly report a catalog miss.
+### Save new quotes
 
-The [evaluation responses](evaluation/results.csv) record what happened for each prompt, including deviations from the scripted interaction. The [run notes](evaluation/evaluation/run_info.md) record the project revision and database snapshot. That snapshot included the 125 seed observations and one saved Target quote.
+The `write_price` tool adds a confirmed quote to `store_products`. Claude shows the record first and saves it only after the shopper confirms. The tool rejects a quote without a positive price, without a valid size, with a source URL outside the store's official website, or that duplicates an existing observation. It never edits or deletes rows, so each new quote becomes the latest price while older ones remain in the history.
+
+The team used `write_price` to save a creamy peanut butter quote from Target on December 8, 2026 (observation 126, $2.79, up from $2.29 on December 1). PostgreSQL then held both quotes, and lookups returned the newer one. The [demo screenshots](docs/demo/) and [quote history query](sql/12_quote_history.sql) document the write. Quotes saved after the evaluation, such as during the class demonstration, can change the latest prices that lookups return.
 
 ## Findings
 
-![Grouped bar chart comparing first and final scored responses across four Grocery Saver outcomes](figures/results.png)
+### Testing with shopper requests
+
+**Requests.** The team wrote 29 shopper requests in everyday language before running any of them: 11 clear requests that name one catalog item, 10 ambiguous requests that leave out a detail such as pasta shape or cheese type, and 8 requests for items the catalog does not have, such as 2% milk or a single 10 lb bag of potatoes. Each matchable request has an expected product ID. Each ambiguous request has a scripted shopper reply, such as "Shredded cheddar." See the [prompt set](evaluation/prompts.csv) and [scoring rules](evaluation/prompt_scoring.md).
+
+**Procedure.** The team ran each request once in Claude Desktop on December 8–9, 2026, with the database held fixed: the 125 seed observations plus the Target quote, with writes turned off. The [run notes](evaluation/evaluation/run_info.md) record the repository revision and model.
+
+1. Start a fresh conversation, send the request exactly as written, and record the first response: the selected product ID or an explicit no-match.
+2. If Claude asks a relevant question, give the scripted reply and record the final response. When there is no follow-up, the first response is also the final one.
+3. Score each stage as a **correct match** (the expected ID), a **correct no-match** (Claude states that the catalog has no exact match), a **wrong match** (any other ID), or **unresolved** (none of these, such as a list of options with no selection).
+4. Record separately whether a clarifying question was appropriate (ambiguous requests), whether a question was unnecessary (clear and unmatched requests), and whether an applicable size rule was followed.
+
+**Recorded responses.** [`evaluation/results.csv`](evaluation/results.csv) holds one row per request with the selected IDs, no-match flags, clarification and size checks, and notes on departures from the script. Requests 1–8 were rerun in fresh conversations after a first attempt reused one conversation, and request 24 was answered from Claude's menu instead of the scripted text. A separate [Codex CLI check](docs/item-10-host-validation.md) tested free-text tool calls in another host.
+
+### Results
+
+**Product identification improved over the recorded conversations.** Claude selected the intended item for 11 of 21 matchable requests on the first response and 17 of 21 by the final response (52% to 81%). All six additional matches came from initially unresolved requests. For items outside the catalog, Claude correctly reported 7 of 8 misses at both stages. The [scored responses](evaluation/results_scored.csv) and [summary](evaluation/summary.csv) support the counts below.
 
 | Outcome | First response | Final scored response |
 | --- | ---: | ---: |
@@ -59,19 +121,35 @@ The [evaluation responses](evaluation/results.csv) record what happened for each
 | Wrong match | 1 of 29 prompts | 1 of 29 prompts |
 | Unresolved | 10 of 29 prompts | 4 of 29 prompts |
 
-Six prompts moved from unresolved to a correct match. Separately, **4 of 10 ambiguous prompts** met the clarification criteria. A response could select the correct product and still miss the expected follow-up question.
+![First and final counts of correct matches, correct no-matches, wrong matches, and unresolved requests](figures/results.png)
 
-Claude used the expected default sizes for whole milk and large white eggs. It chose a 16 oz bag when asked to pick a size for frozen blueberries. For the Gala apples and yellow mustard prompts, it looked for a shopping-list app and showed no Grocery Saver catalog selection.
+**Clarification remained inconsistent.** Only 4 of 10 ambiguous prompts met the clarification criteria. A correct final selection earns credit for the product ID even when the assistant skips an expected question. Claude used the expected default sizes for whole milk and large white eggs and chose a 16 oz bag when asked to pick a size for frozen blueberries. The recorded responses also show how a request can go unresolved before a price comparison begins. For Gala apples and yellow mustard, Claude looked for a shopping-list app and showed no Grocery Saver catalog selection.
+
+### Grocery list test
+
+Grocery Saver is meant to read whole shopping lists, so the team also ran four multi-item lists on December 11, 2026. The expected product for each item and the scripted replies were committed before the run. Each list ran once in a fresh conversation and was scored item by item with the same four outcomes. See the [lists](evaluation/list_prompts.csv), [item results](evaluation/list_results.csv), and [list checks](evaluation/list_checks.csv).
+
+| List | What it tests | Items | Result |
+| --- | --- | ---: | --- |
+| L1 | Four clear items | 4 | 4 correct matches |
+| L2 | Three vague items and one clear item | 4 | 4 correct matches after one set of questions |
+| L3 | Two items missing from the catalog | 4 | 2 correct matches, 2 correct no-matches |
+| L4 | "Add these to my list and tell me what they cost" | 3 | 3 correct matches |
+
+All 15 list items were handled correctly: 13 correct matches and 2 correct no-matches, with no wrong or unresolved items. Claude addressed every item in all 4 lists. When a total left items out, it named them (2 of 2 lists). When it needed details, it asked for them together (1 of 1 list). Unlike the single-item "add to my list" requests, the list in L4 still produced prices. In L2, a size question was skipped once and answered when Claude asked again.
+
+**Excluding an unavailable quote changed which store ranked first for potatoes.** In the December 1, 2026 seed observations, Target listed a 5 lb bag at $2.59, but pickup was unavailable at the Austin branches checked. H-E-B ranked first among eligible quotes at $2.97, just below Randalls at $2.99. The H-E-B figure was a reference price, and its stock was unconfirmed. The result describes the lowest eligible recorded quote under the project's comparison rules. See the [seed observations](sql/load_grocery_seed.sql) and [potato lookup test](tests/test_potato_lookup.py).
 
 ### Reproduce the evaluation results
 
-From the repository root, run these commands in order after installing the dependencies below. They use the committed [evaluation responses](evaluation/results.csv) to regenerate the [scored results](evaluation/results_scored.csv), [summary](evaluation/summary.csv), and chart.
+From the repository root, run these commands in order after completing [Install Grocery Saver](#install-grocery-saver). No other setup step is needed. They use the committed [evaluation responses](evaluation/results.csv) to regenerate the [scored results](evaluation/results_scored.csv), [summary](evaluation/summary.csv), and chart.
 
 **macOS or Linux**
 
 ```bash
 ./.venv/bin/python evaluation/score_results.py
 ./.venv/bin/python evaluation/plot_results.py
+./.venv/bin/python evaluation/score_lists.py
 ```
 
 **Windows PowerShell**
@@ -79,17 +157,38 @@ From the repository root, run these commands in order after installing the depen
 ```powershell
 .\.venv\Scripts\python.exe evaluation/score_results.py
 .\.venv\Scripts\python.exe evaluation/plot_results.py
+.\.venv\Scripts\python.exe evaluation/score_lists.py
 ```
 
-These commands reproduce the analysis of the recorded responses. Running the prompts again in Claude Desktop is a new evaluation and may yield different responses.
+The last command scores the grocery list test and writes [`evaluation/list_summary.csv`](evaluation/list_summary.csv).
 
-## Limitations and extensions
+These commands need no database or MCP connection, because they read the recorded responses committed in [`evaluation/`](evaluation/). They reproduce the analysis of those responses. Running the prompts again in Claude Desktop is a new evaluation: it requires the full [setup](#reproduce-the-setup) and may yield different responses.
 
-The seed covers a selected grocery basket and a limited set of retailers and locations. Some observations lack a verified price, a compatible package size, or confirmed availability. Prices can change after the observation date.
+## Limitations
 
-The evaluation used 29 hand-picked prompts with one recorded run per prompt. The results describe those cases. They do not establish how often the same outcomes would occur across repeated runs or other grocery requests.
+**Price data.** The seed is a selected basket at five retailers. A retailer can appear in the database even when its quote lacks a verified price, a compatible package size, or confirmed availability. Some listings refer to a different branch, a general online price, or a different variety. A common unit corrects for quantity but leaves differences in brand, quality, and the package a shopper must purchase. The observations contain no checkout records or travel costs. They support an item-level comparison as of the observation date, with limited evidence about what a shopper could buy today or the total cost of a trip.
 
-Future work could collect repeated observations across more store locations, record availability more consistently, and test a wider range of shopper requests across multiple runs.
+**Evaluation.** The 29 prompts and 4 lists were hand-picked, with one run each in one AI application. Scripted replies make the interactions easier to compare but may differ from how shoppers answer. The first and final scores come from the same conversations, and prompts without a follow-up retain their first score. The six additional matches describe this run. Estimating the effect of clarification would require a comparison condition. The team did not measure time saved, actual shopper spending, or the accuracy of every store ranking.
+
+## Extensions and further research
+
+### Let shoppers contribute prices through their AI apps
+
+The team demonstration established that an authorized user can save one quote with `write_price`. A crowdsourcing pilot would extend that workflow to multiple contributors. For example, a shopper could give their AI app a retailer listing for an item whose quote is missing or stale. The app would show the matched product, branch, package size, price and basis, observation date, and source, then ask the shopper to confirm before submitting.
+
+The service would authenticate contributors and grant lookup and submission permissions separately. Database credentials would stay on the server. A submission role would be allowed to add a pending observation, with existing catalog records and approved price history protected from changes by that role. The server would validate required fields and compatible units, flag duplicates or conflicting quotes for review, and keep a record of who submitted and approved each observation. Only accepted observations would enter lookup rankings. This design follows [OWASP’s guidance on database permissions](https://cheatsheetseries.owasp.org/cheatsheets/Database_Security_Cheat_Sheet.html).
+
+Start with product–store pairs that have missing or stale quotes. Track how many gain a usable price, how old the latest accepted quote is, and how often an independent reviewer can reproduce its price, package size, and location from the source. Check that a lookup-only account cannot submit and that a contributor cannot change an approved observation.
+
+### Make the first lookup easier for non-technical shoppers
+
+Today the local setup requires Git, Python, database connection settings, and edits to an AI app’s configuration file. A hosted MCP service could move that work to the project team. In a supported AI app, a shopper would select Grocery Saver, sign in, authorize price lookups, and try a sample request such as “Compare 5 lb bags of russet potatoes.” The service would manage the database connection. Shoppers who later want to contribute prices could authorize that action separately.
+
+Compare the existing setup and the proposed connection flow with first-time, non-technical users attempting the same lookup. Record the share who reach a verified tool result without help, time to that result, and the step where each unsuccessful attempt stops. These measures would show whether the simpler connection actually improves access.
+
+### Test coverage across stores and shopping requests
+
+Collect repeated quotes for the same product, branch, package, and fulfillment method, with a consistent availability check. This would make it possible to study how often the lowest eligible price changes and how sensitive rankings are to missing stock information. Repeat the prompt evaluation across AI apps and runs, including shopper-written requests. To isolate the value of clarification, compare the same ambiguous requests under two conditions, with and without a scripted follow-up, and score both against the same intended product IDs.
 
 ## Reproduce the setup
 
@@ -115,16 +214,46 @@ py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
+If PowerShell does not recognize `py`, run `python --version`. If it reports Python 3.10 or newer, use `python -m venv .venv` instead. Otherwise, install Python 3.13 with `winget install Python.Python.3.13` or from python.org (select **Add python.exe to PATH**), then open a new PowerShell window. On an Intel Mac with Python 3.14, if `pip` stalls while building `cryptography`, press Ctrl+C, run `./.venv/bin/python -m pip install --only-binary=:all: "cryptography>=45.0.1"`, and install the requirements again.
+
 ### Connect to PostgreSQL
 
-- **Shared team database.** Use the host, port, database name, username, password, and SSL mode provided by the team for your authorized connection.
-- **Fresh database.** Create an empty PostgreSQL database. Run [`sql/create_schema.sql`](sql/create_schema.sql) to create the three tables. Then run [`load_grocery_seed.sql`](sql/load_grocery_seed.sql) to load the data. The expected seed counts are 25 products, 5 stores, and 125 observation rows.
+Choose one database.
+
+**Option A: the team's shared database (team members).** Ask the team for the `grocery-saver` password, sent privately. The database is a Google Cloud SQL instance that accepts connections only from approved IP addresses. Find your address with `curl ifconfig.me` and ask a team admin to add it under **Connections → Networking → Authorized networks** as `<address>/32`. Your address changes when you switch networks, so add each network you use. Alternatively, a team admin can grant you the **Cloud SQL Client** role so you can connect through the [Cloud SQL Auth Proxy](https://cloud.google.com/sql/docs/postgres/sql-proxy) from any network.
+
+**Option B: your own copy (anyone).** No account or password from the team is needed. Install PostgreSQL, load the two SQL files, and connect to that database.
+
+1. Install PostgreSQL:
+   - **macOS.** Install [Postgres.app](https://postgresapp.com/), open it, and click **Initialize**. Add its command-line tools to your path with `sudo mkdir -p /etc/paths.d && echo /Applications/Postgres.app/Contents/Versions/latest/bin | sudo tee /etc/paths.d/postgresapp`, then open a new terminal. Postgres.app creates a database user named after your macOS account, with no password.
+   - **Windows.** Install PostgreSQL from [postgresql.org/download/windows](https://www.postgresql.org/download/windows/). The installer asks you to set a password for the `postgres` user. In PowerShell, add the tools to your path for the session with `$env:Path += ";C:\Program Files\PostgreSQL\17\bin"` (adjust the version number to match your installation).
+   - **Linux.** Install the `postgresql` package. Create a database user for your account with `sudo -u postgres createuser -s $USER` and give it a password with `sudo -u postgres psql -c "ALTER USER $USER PASSWORD 'choose-a-password'"`.
+2. From the repository root, create the database and load the data:
+
+   ```bash
+   createdb grocery_saver
+   psql -d grocery_saver -v ON_ERROR_STOP=1 -f sql/create_schema.sql
+   psql -d grocery_saver -v ON_ERROR_STOP=1 -f sql/load_grocery_seed.sql
+   ```
+
+   On Windows, add `-U postgres` after each command name, for example `createdb -U postgres grocery_saver`, and enter your password when prompted. The last command prints the row counts: 25 products, 5 stores, and 125 observations.
 
 Use [`.env.example`](.env.example) as a reference for the connection variables. Keep working credentials out of GitHub.
 
 ### Add Grocery Saver to Claude Desktop
 
-Open **Settings → Desktop app → Extensions → Local MCP servers → Edit config**. If your version shows a **Developer** settings page, look for **Edit Config** there. You can also open the config file directly.
+**Recommended: run the setup script.** Fully quit Claude Desktop, then run the command for your database from the repository root. On Windows, replace `./.venv/bin/python` with `.\.venv\Scripts\python.exe`.
+
+| Database | Command | What it asks |
+| --- | --- | --- |
+| Team database (Option A) | `./.venv/bin/python setup_claude_desktop.py` | The `grocery-saver` password |
+| Team database through the Cloud SQL Auth Proxy | `./.venv/bin/python setup_claude_desktop.py --proxy` | The `grocery-saver` password. Start `cloud-sql-proxy` first. |
+| Your own copy (Option B) | `./.venv/bin/python setup_claude_desktop.py --local` | Your database user (press Enter for your account name) and password (press Enter if none) |
+| Any other PostgreSQL server | `./.venv/bin/python setup_claude_desktop.py --advanced` | Host, port, database, user, SSL mode, and password |
+
+[`setup_claude_desktop.py`](setup_claude_desktop.py) tests the database connection before saving anything. It then finds the Claude Desktop config file, fills in the paths for your computer, backs up the existing file, and adds the `grocery-saver` entry while keeping your other settings. If the connection test fails, it explains the likely cause: a timeout usually means your IP address has not been approved, "connection refused" means the database or proxy is not running, and a password error means the user or password is wrong. Then reopen Claude Desktop and [verify the connection](#verify-the-connection).
+
+**Manual alternative: edit the config file.** Open **Settings → Desktop app → Extensions → Local MCP servers → Edit config**. If your version shows a **Developer** settings page, look for **Edit Config** there. You can also open the config file directly. Quit Claude Desktop before editing the file, because the app can overwrite changes made while it is running.
 
 | Operating system | Claude config file | Python executable inside the repository |
 | --- | --- | --- |
@@ -154,7 +283,7 @@ If your config is empty, use the full example below. If it already contains sett
 }
 ```
 
-Change the port, database name, or SSL mode if your connection uses different settings.
+Change the port, database name, or SSL mode if your connection uses different settings. For your own copy (Option B), use `"PGHOST": "localhost"`, your database user, your password (or `""` if none), and `"PGSSLMODE": "disable"`. A `"` inside a password must be written as `\"`.
 
 On Windows, use JSON-escaped backslashes. Replace the `command` and `args` lines with paths like these:
 
@@ -170,7 +299,7 @@ On Windows, use JSON-escaped backslashes. Replace the `command` and `args` lines
 3. Ask “Use Grocery Saver to look up a gallon of whole milk.”
 4. Confirm that Claude calls `lookup_prices` and returns recorded listings.
 
-If Grocery Saver is missing, check the JSON syntax and both file paths. If it appears but the lookup fails, check that your computer can reach PostgreSQL and that the database settings are correct.
+If Grocery Saver is missing, check the JSON syntax and both file paths. On Windows, also open **Edit Config** and check that the file it opens is the one the setup script reported. If Grocery Saver appears but the lookup fails or times out, check that your IP address is approved (team database) or that PostgreSQL is running (your own copy), and that the database settings are correct.
 
 ### Add Grocery Saver to Codex
 
@@ -216,7 +345,7 @@ If the server fails to start, check that both absolute paths exist in WSL and th
 
 ### Run the potato lookup test
 
-From the repository root, set the PostgreSQL connection variables in your terminal using `.env.example` as a reference. Use a test database prepared with the schema and seed scripts above. Claude Desktop's connection settings are passed to its tool process, so set them separately in the terminal for this test.
+From the repository root, set the PostgreSQL connection variables in your terminal using `.env.example` as a reference. Use a database prepared with the two SQL files above, because quotes added later can change the potato ranking. For your own copy on macOS or Linux, for example: `export PGHOST=localhost PGDATABASE=grocery_saver PGSSLMODE=disable`. Claude Desktop's connection settings are passed to its tool process, so set them separately in the terminal for this test.
 
 **macOS or Linux**
 
